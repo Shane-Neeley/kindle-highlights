@@ -26,7 +26,7 @@ def capture(books):
 
 
 def test_content_comparison_ignores_time_order_and_object_key_order():
-    a = {"run": {"timestamp": "old"}, "books": [book(), book("B000000002")]}
+    a: dict = {"run": {"timestamp": "old"}, "books": [book(), book("B000000002")]}
     b = deepcopy(a)
     b["run"]["timestamp"] = "new"
     b["books"].reverse()

@@ -488,7 +488,7 @@ class KindleScraper:
 
         print(f"Exported {len(books)} books to {output_path}")
 
-    def _atomic_write_json(self, data: ExportData, output_path: str) -> None:
+    def _atomic_write_json(self, data: object, output_path: str) -> None:
         """Write personal export data atomically with owner-only permissions."""
         destination = Path(output_path)
         destination.parent.mkdir(parents=True, exist_ok=True)

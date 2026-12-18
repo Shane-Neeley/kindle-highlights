@@ -1,116 +1,106 @@
-# Kindle Highlights Scraper
+# Kindle Highlights
 
-Export all your Kindle highlights from Amazon's notebook page to structured JSON.
+[![Checks](https://github.com/Shane-Neeley/kindle-highlights/actions/workflows/checks.yml/badge.svg)](https://github.com/Shane-Neeley/kindle-highlights/actions/workflows/checks.yml)
 
-For the incremental weekly Chrome refresh, private checkpoints/backups and
-highlights-only Firebase publishing, see [Weekly workflow](docs/WEEKLY.md).
-The notebook URL is now `https://read.amazon.com/notebook`; the old `/kp/notebook`
-route is retired. The signed-in Chrome workflow currently works while the separate
-Playwright browser receives Amazon's generic pre-login error.
+**Find the passage you remember. Read the paper you keep putting off.**
 
-## Features
+- [Search your highlights](#find-a-passage) and notes from a local JSON export, with the book and page or location attached.
+- [Turn a PDF into a Kindle book](#read-a-paper-on-kindle) with adjustable type, a linked contents page and optional citation notes.
+- [Use a coding agent](#use-a-coding-agent) to run either workflow from this checkout. The CLI works on its own too.
 
-- ✨ Scrape all highlights from your entire Kindle library
-- 🔐 Session-first authentication; no stored Amazon password required
-- 🪟 Interactive sign-in supports passkeys and manual 2FA
-- 🤖 Optional credentials/TOTP mode for unattended environments
-- 💾 Progressive saving with resume capability
-- 🛡️ Atomic private exports and a protected scrape API
-- 🎨 Preserves highlight colors and notes
-- 📍 Captures page numbers and locations
-- 🔄 Session persistence (no repeated logins)
+![The same fictional page at the same width. The PDF fits the whole page while the EPUB wraps larger text and keeps the chart inline.](docs/reflow-preview.png)
 
-## Quick Start
+*Browser preview of the [sample PDF](tests/fixtures/field-notes.pdf) and its EPUB at a larger text size. The sample uses fictional data.*
 
-### Prerequisites
+## Try both without an Amazon account
 
-- Python 3.13+
-- [uv](https://github.com/astral-sh/uv) package manager
-
-`brew install uv`
-
-### Python & Dependency Compatibility
-
-- `requires-python >= 3.13` (see `pyproject.toml`), verified locally on CPython 3.14.3 via uv.
-- Playwright installs its browser separately from Python, so use the documented `uv run playwright install --with-deps chromium` step after dependency installation.
-- `beautifulsoup4`, `python-dotenv`, and `pyotp` publish universal wheels with no CPython ABI constraints, so upgrading to 3.13 is safe without pin changes.
-
-### Installation
+With [uv](https://docs.astral.sh/uv/) and Python 3.13 or newer, run
 
 ```bash
-# Clone repository
 git clone https://github.com/Shane-Neeley/kindle-highlights.git
 cd kindle-highlights
-
-# Install dependencies
-uv sync
-
-# Install the project browser
-uv run playwright install --with-deps chromium
-
-# Run with a visible browser and sign in when prompted
-uv run kindle-highlights scrape
+uv run --locked --extra reflow python scripts/demo.py
 ```
 
-The first successful sign-in is saved in `playwright/.auth/user.json`. Later
-runs reuse that local session before attempting another authentication method.
-See [Authentication methods](docs/AUTHENTICATION.md) for passkey, headless, and
-unattended options.
+The demo searches a [sample notebook](tests/fixtures/reading.json) for “river” and prints the path to a temporary EPUB. Open it in an EPUB reader. Try increasing the font size, then follow a numbered citation on the second section and tap the note number to return. The demo needs no browser installation, login or upload. The first run downloads dependencies.
 
-### Convert a paper for comfortable Kindle reading
+## Find a passage
 
-Prefer a reflowable EPUB for text-heavy papers. A zoomed PDF can pan on swipe.
-With reflowable text, use **Aa** to set the font size and swipe to turn pages.
-Following [Amazon’s reflowable text guidance](https://kdp.amazon.com/en_US/help/topic/GH4DRT75GWWAGBTU),
-the converter leaves body font size, typeface and line spacing to the reader.
-
-From this checkout, with the source outside the public repository, run
+Already have an export? Run these commands against it. The first prints counts only. The second prints matching text or notes, so keep its output private.
 
 ```bash
-uv run --extra reflow python src/reflow.py "$HOME/Downloads/Paper.pdf" \
-  --title "Paper (Reflowable)" --author "A. Writer" --source "DOI and license"
-uv run kindle-highlights prepare-kindle "$HOME/Downloads/Paper.epub"
+uv run --locked kindle-highlights summary tests/fixtures/reading.json
+uv run --locked kindle-highlights search "river" --export tests/fixtures/reading.json
 ```
 
-The first command writes a sibling EPUB without replacing existing files.
-Use `--first-page 2 --start-at Abstract` only if page 1 is a cover and the next
-page has that exact heading. Include attribution and license in the metadata
-and source line when skipping front matter.
+Search matches literal phrases across books, ignoring case and differences in whitespace. JSON results contain the total match count and up to five matching highlights, each with its book, ASIN and available page or location. A private note appears only when the note matches. Use `--limit 10` for more. Omit `--export` to search `data/highlights.json`.
 
-Designed for English, single-column PDFs with selectable text. Paragraphs,
-headings and recurring margins are inferred. Large raster figures are included.
-Inspect the first and last sections, page joins, contents links, figures and
-captions at two font sizes before sending. Scans need OCR. Columns, equations,
-tables, vector graphics and inline emphasis may be lost or misordered. Keep
-the original for reference. In the upload form, expand the file row to set
-the title and author so the new edition is easy to find.
+### Export your own highlights
 
-### Send a personal document to Kindle
-
-Download the PDF or EPUB first. For papers, check the title and DOI or version
-against the source and use a descriptive filename such as `Authors - Title (Year).pdf`.
+Install Chromium for this step. Complete sign-in yourself in the visible browser.
 
 ```bash
-uv run kindle-highlights prepare-kindle "$HOME/Downloads/Example Paper.pdf"
+uv run --locked playwright install chromium
+uv run --locked kindle-highlights scrape --auth interactive --out data/highlights.json
+uv run --locked kindle-highlights summary data/highlights.json
 ```
 
-The helper checks the file header, opens [Send to Kindle for Web](https://www.amazon.com/sendtokindle)
-in your default browser and selects the file in Finder on macOS. Use `--no-open`
-for terminal instructions only. The helper never uploads files.
+The scraper reads [Amazon Kindle Notebook](https://read.amazon.com/notebook). It saves colors, notes and available page or location data. The browser session is stored in `playwright/.auth/user.json`. Keep both files private. See [authentication](docs/AUTHENTICATION.md) for session reuse and Linux dependencies. Amazon can reject automated browsers, change markup or limit exports. A local count alone cannot prove every annotation was available.
 
-1. Sign in with the account used on your Kindle. Check **Recently sent files**
-   before resending a document.
-2. Drop the file onto the page, enable **Add to your library**, review the title
-   and author, and click **Send**.
-3. “Your files are on the way” or **Processing** means Amazon accepted the upload.
-   Wait for **In library**, then sync the Kindle and open the new edition.
+If you already have a good export, use a new output file for a refresh and compare counts before replacing it. Personal documents sent to Kindle may be missing from the web notebook. Keep any device clippings or app exports separately. This tool does not import those files.
 
-Personal document highlights may be absent from [Kindle Notebook](https://read.amazon.com/notebook).
-The weekly scrape only sees that notebook. For missing highlights, keep a private
-copy of the device’s `My Clippings.txt` or export the notebook from the Kindle app.
-The scraper does not import these files. Keep them outside the public repository.
+## Read a paper on Kindle
 
-### Usage
+A zoomed PDF can pan sideways when you swipe. A reflowable EPUB lets the reader set the type size and turn pages normally. Start with a **single-column English PDF with selectable text**.
+
+```bash
+uv run --locked --extra reflow kindle-highlights reflow "paper.pdf" \
+  --title "Paper (Reading Edition)" --author "A. Writer" --citations notes
+```
+
+Open `paper.epub` next to the original. The converter checks the ZIP and XML before writing and refuses to overwrite an existing file. Use `-o "another.epub"` to compare editions. The original PDF stays intact.
+
+| Goal | Option |
+| --- | --- |
+| Keep the original inline citations | Default, or `--citations keep` |
+| Read without long interruptions | `--citations notes` moves recognized groups such as “(Reed, 2017; Lake & Bell, 1985)” to linked endnotes with return links |
+| Hide those groups from the reading copy | `--citations hide` |
+| Skip the bibliography separately | `--omit-references` drops the first standalone References or Bibliography section until the next detected major heading or the end |
+| Test a short extract | `--first-page 2 --last-page 5` uses inclusive PDF page numbers |
+| Skip front matter | `--start-at "Abstract"` starts at that exact line on the first selected page. Preserve attribution with `--source "DOI and license"` |
+| Keep repeated headers and footers | `--keep-margins` |
+| Get the path and conversion counts as JSON | `--json` |
+
+**Review the copy before sending.** Citation matching is heuristic. Bare years such as “Smith (2020)”, bracketed numbers and mixed explanatory asides generally stay in place. Check dates and names, especially with `hide`. Check for appendices after the references. Section boundaries, paragraphs and running margins are inferred. Scans need OCR. Columns, math, tables, vector drawings and inline emphasis may be lost or misordered. Use the source for quotations and verification.
+
+The converter includes large raster figures and leaves body type and spacing to the reader, following [Amazon’s reflowable text guidance](https://kdp.amazon.com/en_US/help/topic/GH4DRT75GWWAGBTU). Check the contents, page joins, figures and captions at two font sizes.
+
+### Send the reviewed edition
+
+```bash
+uv run --locked kindle-highlights prepare-kindle "paper.epub"
+```
+
+This checks the file header, opens [Send to Kindle](https://www.amazon.com/sendtokindle) and selects the file in Finder on macOS. Use `--no-open` for instructions only. The CLI never uploads a document.
+
+1. Check **Recently sent files** for duplicates. Drop the EPUB onto the page.
+2. Expand the row to edit title and author. Enable **Add to your library** and click **Send**.
+3. Wait for **In library**, then sync the Kindle. Open the new edition and use **Aa** to change text size.
+
+## Use a coding agent
+
+Open this repo in a client that discovers [the Kindle Highlights skill](.agents/skills/kindle-highlights/SKILL.md), or point your agent to that file. Try these prompts.
+
+> Use $kindle-highlights to turn my paper.pdf into a reflowable EPUB with linked citation notes. Check the figures and give me the local file.
+
+> Use $kindle-highlights to search the sample notebook for “river”. Show the book and page or location for each match.
+
+> Check the counts in my local highlights export. Don’t print the passages or sign into Amazon.
+
+Conversion and local search need no account access. Searching private files exposes matched content to the calling agent. Use `summary` for counts alone. Live scraping needs an authenticated session. The [maintainer’s weekly workflow](docs/WEEKLY.md) uses a separate signed-in Chrome capture and site-specific publishing setup. Neither is required for local use.
+
+## More export options
+
 
 **Scrape all books:**
 
@@ -130,7 +120,7 @@ uv run kindle-highlights scrape --asin B00X57B4JG
 **Custom output location:**
 
 ```bash
-uv run kindle-highlights scrape --out my-highlights.json
+uv run kindle-highlights scrape --out data/candidate.json
 ```
 
 **Resume an interrupted initial export:**
@@ -178,7 +168,7 @@ Build and run the service in a container:
 
 ```bash
 docker build -t kindle-highlights .
-docker run --rm -p 8000:8000 --env-file .env \
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env \
   -v $(pwd)/data:/app/data \
   -v $(pwd)/playwright:/app/playwright \
   kindle-highlights
@@ -242,7 +232,8 @@ cannot leave a partially written JSON document.
 
 ```bash
 # Run test suite
-uv run pytest tests/ -v
+uv run --locked --extra reflow pytest tests/ -v
+node --test tests/publish-highlights.test.cjs
 
 # Run specific tests
 uv run pytest tests/test_parser.py -v
@@ -289,6 +280,9 @@ This repository is public. Please keep personal work artifacts (notes, scratch o
 
 ```
 src/
+├── reflow.py    # PDF text and figures to EPUB 3
+├── kindle_citations.py  # Optional linked citation notes
+├── refresh.py   # Inventory validation and incremental merge
 ├── parser.py    # HTML parsing with BeautifulSoup
 ├── scraper.py   # Browser automation with Playwright
 ├── main.py      # CLI interface (argparse)
@@ -329,7 +323,7 @@ See LICENSE file for details.
 ## Contributing
 
 - Read `AGENTS.md` for repository-wide coding standards, commit expectations, and security reminders before opening a PR.
-- Run `uv run pytest -v`, `uv run ruff check`, and `ty check src tests` plus at least one dry scrape (`uv run kindle-highlights scrape --headful` when debugging selectors) to validate DOM changes.
+- Run `uv run --locked --extra reflow pytest -v`, `uv run ruff check`, and `ty check src tests` plus at least one dry scrape (`uv run kindle-highlights scrape --headful` when debugging selectors) to validate DOM changes.
 - Sanitize or delete `data/highlights.json` when sharing logs; never include `.env` or Playwright auth files in commits.
 - Read [SECURITY.md](SECURITY.md) before deploying the service API.
 - Keep the `pre-commit` hooks enabled so Ruff and Ty run automatically before each commit.

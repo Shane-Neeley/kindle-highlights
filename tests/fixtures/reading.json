@@ -1,0 +1,24 @@
+{
+  "run": {"timestamp": null},
+  "books": [
+    {
+      "title": "Field Notes at Dusk",
+      "author": "Example Writer",
+      "asin": "B000000001",
+      "cover_url": "",
+      "highlights": [
+        {"id": "a", "text": "Every time a bird crossed the river, I drew a mark on the page.", "color": "yellow", "page": 1, "note": "Repeat the count at dawn."},
+        {"id": "b", "text": "The path had once been a narrow channel.", "color": "blue", "page": 2}
+      ]
+    },
+    {
+      "title": "The Morning Walk",
+      "author": "Example Writer",
+      "asin": "B000000002",
+      "cover_url": "",
+      "highlights": [
+        {"id": "c", "text": "The bridge was quiet at first light.", "color": "pink", "location": 42, "note": "Compare the river at dusk."}
+      ]
+    }
+  ]
+}

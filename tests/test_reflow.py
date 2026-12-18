@@ -48,3 +48,47 @@ def test_epub_xml_navigation_and_no_overwrite(tmp_path):
 def test_empty_document():
     with pytest.raises(ValueError, match="No body text"):
         paragraphs([[]])
+
+
+def test_parenthesis_crossing_short_line():
+    rows = [
+        (70, 10, 410, 10, "This line sets the column width.", False),
+        (100, 10, 355, 10, "Sample (Lake &", False),
+        (114, 10, 410, 10, "Bell, 1985).", False),
+    ]
+    assert paragraphs([rows])[-1] == ("p", "Sample (Lake & Bell, 1985).")
+
+
+def test_scanned_page_requires_ocr():
+    from unittest.mock import Mock
+
+    from reflow import extract
+
+    page = Mock(width=500, height=700, bbox=(0, 0, 500, 700), page_number=1, images=[{}])
+    page.extract_text_lines.return_value = []
+    with pytest.raises(ValueError, match="OCR"):
+        extract(Mock(pages=[page]), 1)
+
+
+def test_reject_persistent_center_gutter():
+    from unittest.mock import Mock
+
+    from reflow import extract
+
+    page = Mock(width=500, height=700, bbox=(0, 0, 500, 700), page_number=1, images=[])
+    page.extract_text_lines.return_value = [
+        {
+            "text": "Left Right",
+            "top": y,
+            "bottom": y + 12,
+            "x0": 30,
+            "x1": 430,
+            "chars": [
+                {"text": "L", "x0": 30, "x1": 36, "size": 12},
+                {"text": "R", "x0": 300, "x1": 306, "size": 12},
+            ],
+        }
+        for y in range(100, 200, 16)
+    ]
+    with pytest.raises(ValueError, match="columns"):
+        extract(Mock(pages=[page]), 1)

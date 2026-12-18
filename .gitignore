@@ -58,3 +58,8 @@ Thumbs.db
 
 # Project-specific
 *.log
+
+# Private reading material
+*.[pP][dD][fF]
+*.[eE][pP][uU][bB]
+!tests/fixtures/field-notes.pdf

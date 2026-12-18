@@ -1,0 +1,38 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.28"
+          python-version: ${{ matrix.python }}
+      - name: Install locked dependencies
+        run: uv sync --locked --extra reflow
+      - name: Check code and run offline tests
+        run: |
+          .venv/bin/ruff check
+          .venv/bin/pytest -q
+          node --test tests/publish-highlights.test.cjs
+      - name: Run the demo from a clean wheel installation
+        run: |
+          uv build --wheel
+          uv venv "$RUNNER_TEMP/reader"
+          wheel=$(echo dist/*.whl)
+          uv pip install --python "$RUNNER_TEMP/reader/bin/python" "${wheel}[reflow]"
+          "$RUNNER_TEMP/reader/bin/python" scripts/demo.py
