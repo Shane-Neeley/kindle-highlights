@@ -57,6 +57,31 @@ runs reuse that local session before attempting another authentication method.
 See [Authentication methods](docs/AUTHENTICATION.md) for passkey, headless, and
 unattended options.
 
+### Send a personal document to Kindle
+
+Download the PDF or EPUB first. For papers, check the title and DOI or version
+against the source and use a descriptive filename such as `Authors - Title (Year).pdf`.
+
+```bash
+uv run kindle-highlights prepare-kindle "$HOME/Downloads/Example Paper.pdf"
+```
+
+The helper checks the file header, opens [Send to Kindle for Web](https://www.amazon.com/sendtokindle)
+in your default browser and selects the file in Finder on macOS. Use `--no-open`
+for terminal instructions only. The helper never uploads files.
+
+1. Sign in with the account used on your Kindle. Check **Recently sent files**
+   before resending a document.
+2. Drop the file onto the page, enable **Add to your library**, review the title
+   and author, and click **Send**.
+3. “Your files are on the way” or **Processing** means Amazon accepted the upload.
+   Allow a few minutes, sync the Kindle and check the library for delivery.
+
+Personal document highlights may be absent from [Kindle Notebook](https://read.amazon.com/notebook).
+The weekly scrape only sees that notebook. For missing highlights, keep a private
+copy of the device’s `My Clippings.txt` or export the notebook from the Kindle app.
+The scraper does not import these files. Keep them outside the public repository.
+
 ### Usage
 
 **Scrape all books:**

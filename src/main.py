@@ -1,9 +1,49 @@
 import argparse
 import asyncio
 import json
+import subprocess
+import sys
+import webbrowser
 from pathlib import Path
 
 from scraper import AUTH_MODES, scrape_kindle_highlights, validate_asin
+
+SEND_URL = "https://www.amazon.com/sendtokindle"
+
+
+def kindle_document(value: str) -> Path:
+    path = Path(value).expanduser().absolute()
+    if path.suffix.lower() not in {".pdf", ".epub"}:
+        raise argparse.ArgumentTypeError("Choose a local PDF or EPUB")
+    if not path.is_file():
+        raise argparse.ArgumentTypeError("Document must be an existing file")
+    try:
+        with path.open("rb") as document:
+            header = document.read(1024)
+    except OSError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    if path.suffix.lower() == ".pdf":
+        valid = b"%PDF-" in header
+    else:
+        valid = header.startswith(b"PK\x03\x04") and b"application/epub+zip" in header
+    if not valid:
+        raise argparse.ArgumentTypeError("Unexpected file header. Check the download.")
+    return path
+
+
+def prepare_kindle(path: Path, no_open: bool) -> None:
+    """Guide a manual upload without submitting a document or accessing credentials."""
+    print(f"Document: {path}")
+    print(f"Send to Kindle for Web: {SEND_URL}")
+    print("Check Recently sent files for duplicates. Drop the file onto the page,")
+    print("enable Add to your library, review the title and author, then click Send.")
+    print("Processing means Amazon accepted the upload. Verify arrival in your library.")
+    if no_open:
+        return
+    if not webbrowser.open(SEND_URL):
+        print("Open the link above in your signed-in browser.")
+    if sys.platform == "darwin":
+        subprocess.run(["/usr/bin/open", "-R", str(path)], check=False)
 
 
 def argparse_asin(value: str) -> str:
@@ -69,7 +109,17 @@ def main() -> None:
     )
     scrape_parser.set_defaults(headless=False, resume=False)
 
+    prepare = subparsers.add_parser(
+        "prepare-kindle", help="Open Send to Kindle for manual PDF or EPUB upload"
+    )
+    prepare.add_argument("document", type=kindle_document)
+    prepare.add_argument("--no-open", action="store_true", help="Only print instructions")
+
     args = parser.parse_args()
+
+    if args.command == "prepare-kindle":
+        prepare_kindle(args.document, args.no_open)
+        return
 
     if args.command == "scrape":
         print("Starting Kindle highlights scraper...")
