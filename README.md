@@ -57,6 +57,34 @@ runs reuse that local session before attempting another authentication method.
 See [Authentication methods](docs/AUTHENTICATION.md) for passkey, headless, and
 unattended options.
 
+### Convert a paper for comfortable Kindle reading
+
+Prefer a reflowable EPUB for text-heavy papers. A zoomed PDF can pan on swipe.
+With reflowable text, use **Aa** to set the font size and swipe to turn pages.
+Following [Amazon’s reflowable text guidance](https://kdp.amazon.com/en_US/help/topic/GH4DRT75GWWAGBTU),
+the converter leaves body font size, typeface and line spacing to the reader.
+
+From this checkout, with the source outside the public repository, run
+
+```bash
+uv run --extra reflow python src/reflow.py "$HOME/Downloads/Paper.pdf" \
+  --title "Paper (Reflowable)" --author "A. Writer" --source "DOI and license"
+uv run kindle-highlights prepare-kindle "$HOME/Downloads/Paper.epub"
+```
+
+The first command writes a sibling EPUB without replacing existing files.
+Use `--first-page 2 --start-at Abstract` only if page 1 is a cover and the next
+page has that exact heading. Include attribution and license in the metadata
+and source line when skipping front matter.
+
+Designed for English, single-column PDFs with selectable text. Paragraphs,
+headings and recurring margins are inferred. Large raster figures are included.
+Inspect the first and last sections, page joins, contents links, figures and
+captions at two font sizes before sending. Scans need OCR. Columns, equations,
+tables, vector graphics and inline emphasis may be lost or misordered. Keep
+the original for reference. In the upload form, expand the file row to set
+the title and author so the new edition is easy to find.
+
 ### Send a personal document to Kindle
 
 Download the PDF or EPUB first. For papers, check the title and DOI or version
@@ -75,7 +103,7 @@ for terminal instructions only. The helper never uploads files.
 2. Drop the file onto the page, enable **Add to your library**, review the title
    and author, and click **Send**.
 3. “Your files are on the way” or **Processing** means Amazon accepted the upload.
-   Allow a few minutes, sync the Kindle and check the library for delivery.
+   Wait for **In library**, then sync the Kindle and open the new edition.
 
 Personal document highlights may be absent from [Kindle Notebook](https://read.amazon.com/notebook).
 The weekly scrape only sees that notebook. For missing highlights, keep a private

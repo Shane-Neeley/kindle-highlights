@@ -26,6 +26,11 @@ dependencies = [
 [project.scripts]
 kindle-highlights = "main:main"
 
+[project.optional-dependencies]
+reflow = [
+    "pdfplumber>=0.11.5,<0.12",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
